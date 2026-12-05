@@ -84,15 +84,17 @@ def test_quarantine_and_restore_lifecycle():
         assert db_rec["status"] == "RESTORED"
 
 
-def test_policy_evaluate_and_act_quarantines_and_notifies():
+def test_policy_auto_quarantine_disabled_by_default():
+    """By default, auto-quarantine is disabled unless explicitly enabled or requested."""
     engine = DecisionPolicyEngine()
+    assert engine.enable_quarantine is False
+
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
         suspect = tmp / "dropper.exe"
         suspect.write_bytes(b"MZ_DROPPER")
 
-        with patch("decision.policy.send_toast_notification", return_value=True) as mock_toast, \
-             patch("decision.response.quarantine._get_quarantine_dir", return_value=tmp / "q"):
+        with patch("decision.policy.send_toast_notification", return_value=True) as mock_toast:
             res = engine.evaluate_and_act(
                 risk_score=0.97,
                 reason="Critical phishing dropper",
@@ -105,17 +107,18 @@ def test_policy_evaluate_and_act_quarantines_and_notifies():
 
         assert res["action"] == "BLOCK"
         assert res["notified"] is True
-        assert res["quarantined"] is True
-        assert not suspect.exists()
+        assert res["quarantined"] is False
+        assert suspect.exists()
         mock_toast.assert_called_once()
 
 
 @pytest.mark.anyio
-async def test_end_to_end_api_decision_and_quarantine(client: AsyncClient):
+async def test_end_to_end_api_decision_and_user_requested_quarantine(client: AsyncClient):
     """
-    Posts a critical FILE_DOWNLOAD event pointing to a real temp file,
-    verifying the pipeline records a BLOCK/STRONG_WARNING decision,
-    quarantines the file, and exposes it via /decisions and /quarantine.
+    Posts a critical FILE_DOWNLOAD event pointing to a real temp file:
+    1. Verifies auto-quarantine does NOT touch the file automatically.
+    2. Verifies explicit POST /quarantine (user request) quarantines the file.
+    3. Verifies POST /quarantine/{id}/restore restores it.
     """
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
@@ -137,11 +140,9 @@ async def test_end_to_end_api_decision_and_quarantine(client: AsyncClient):
             },
         }
 
-        with patch("decision.policy.send_toast_notification", return_value=True), \
-             patch("decision.response.quarantine._get_quarantine_dir", return_value=tmp / "q"):
-            resp = await client.post("/events", json=payload)
-            assert resp.status_code == 202
-            await asyncio.sleep(0.5)
+        resp = await client.post("/events", json=payload)
+        assert resp.status_code == 202
+        await asyncio.sleep(0.5)
 
         dec_resp = await client.get("/decisions")
         assert dec_resp.status_code == 200
@@ -149,10 +150,24 @@ async def test_end_to_end_api_decision_and_quarantine(client: AsyncClient):
         assert len(decisions) >= 1
         latest_dec = decisions[0]
         assert latest_dec["action"] in ("STRONG_WARNING", "BLOCK")
-        assert latest_dec["quarantined"] is True
+        assert latest_dec["quarantined"] is False
+        assert evil_file.exists()
+
+        # Explicit user request to quarantine
+        with patch("decision.response.quarantine._get_quarantine_dir", return_value=tmp / "q"):
+            q_post = await client.post("/quarantine", json={
+                "file_path": str(evil_file),
+                "reason": "User confirmed quarantine",
+            })
+        assert q_post.status_code == 201
+        qid = q_post.json()["quarantine_id"]
         assert not evil_file.exists()
 
         q_resp = await client.get("/quarantine")
         assert q_resp.status_code == 200
-        q_records = q_resp.json()
-        assert any(r["original_path"] == str(evil_file.resolve()) for r in q_records)
+        assert any(r["quarantine_id"] == qid for r in q_resp.json())
+
+        # Restore on user request
+        restore_resp = await client.post(f"/quarantine/{qid}/restore")
+        assert restore_resp.status_code == 200
+        assert evil_file.exists()

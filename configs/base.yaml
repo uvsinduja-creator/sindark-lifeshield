@@ -67,7 +67,8 @@ risk_scoring:
 decision:
   # Enable/disable active desktop responses (safe to toggle for headless testing)
   enable_toast_notifications: true
-  enable_auto_quarantine: true
+  # Auto-quarantine is disabled by default; files are only quarantined on explicit user request
+  enable_auto_quarantine: false
   # Directory where quarantined files are safely isolated
   quarantine_dir: "./quarantine"
   # Minimum action level that triggers a Windows desktop toast notification

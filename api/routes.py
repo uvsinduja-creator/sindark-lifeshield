@@ -24,7 +24,7 @@ from ml.nlp_model.classifier import scam_classifier
 from ml.file_model.scorer import file_scorer
 from ml.behavior_model.anomaly import behavior_detector
 from risk.engine import risk_engine
-from decision.response.quarantine import restore_file
+from decision.response.quarantine import quarantine_file, restore_file
 from llm.ollama_client import ollama_explainer
 
 router = APIRouter()
@@ -58,6 +58,12 @@ class BehaviorScoreRequest(BaseModel):
     network_conn_rate_per_min: Optional[float] = 0.0
     dns_query_rate_per_min: Optional[float] = 0.0
     file_download_rate_per_min: Optional[float] = 0.0
+
+
+class QuarantineRequest(BaseModel):
+    file_path: str
+    reason: str = "User-requested quarantine"
+    correlation_id: Optional[str] = None
 
 
 @router.post("/events", status_code=status.HTTP_202_ACCEPTED)
@@ -178,6 +184,19 @@ async def list_quarantined_files(
 ):
     """Lists quarantined files."""
     return repository.get_quarantine_records(limit=limit, status=status_filter)
+
+
+@router.post("/quarantine", status_code=status.HTTP_201_CREATED)
+async def request_quarantine_file(req: QuarantineRequest):
+    """Explicitly quarantines a file upon user request."""
+    rec = quarantine_file(
+        file_path=req.file_path,
+        reason=req.reason,
+        correlation_id=req.correlation_id,
+    )
+    if not rec:
+        raise HTTPException(status_code=404, detail="File not found or could not be quarantined")
+    return rec
 
 
 @router.post("/quarantine/{quarantine_id}/restore")

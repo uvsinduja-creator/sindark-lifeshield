@@ -66,6 +66,24 @@ export default function App() {
     }
   }
 
+  const handleManualQuarantine = async (filePath, reason, correlationId) => {
+    try {
+      const res = await fetch(`${API_BASE}/quarantine`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file_path: filePath,
+          reason: reason || 'User-requested quarantine from console',
+          correlation_id: correlationId || null,
+        }),
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      fetchAll()
+    } catch (err) {
+      setError(`Failed to quarantine file: ${err.message}`)
+    }
+  }
+
   return (
     <div className="container">
       <header className="header">
@@ -246,19 +264,30 @@ export default function App() {
                   <th>Reason</th>
                   <th>Notified</th>
                   <th>Quarantined</th>
+                  <th>Manual Action</th>
                 </tr>
               </thead>
               <tbody>
-                {decisions.map((d) => (
-                  <tr key={d.decision_id}>
-                    <td><strong>{d.action}</strong></td>
-                    <td><span className={`badge ${d.severity}`}>{d.severity}</span></td>
-                    <td>{Number(d.risk_score).toFixed(2)}</td>
-                    <td>{d.reason}</td>
-                    <td>{d.notified ? 'Yes' : 'No'}</td>
-                    <td>{d.quarantined ? 'Yes' : 'No'}</td>
-                  </tr>
-                ))}
+                {decisions.map((d) => {
+                  const filePath = d.details?.file_path
+                  return (
+                    <tr key={d.decision_id}>
+                      <td><strong>{d.action}</strong></td>
+                      <td><span className={`badge ${d.severity}`}>{d.severity}</span></td>
+                      <td>{Number(d.risk_score).toFixed(2)}</td>
+                      <td>{d.reason}</td>
+                      <td>{d.notified ? 'Yes' : 'No'}</td>
+                      <td>{d.quarantined ? 'Yes' : 'No'}</td>
+                      <td>
+                        {filePath && !d.quarantined && (
+                          <button onClick={() => handleManualQuarantine(filePath, d.reason, d.correlation_id)}>
+                            Quarantine File
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
