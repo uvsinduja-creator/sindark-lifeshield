@@ -43,7 +43,7 @@ Every module belongs to one of these 8 pipeline stations:
 
 ---
 
-## 📊 3. Current Implementation Status (Weeks 1 – 8 Completed)
+## 📊 3. Current Implementation Status (Weeks 1 – 10 Completed)
 
 | Week | Component | Status | Key Deliverables & Benchmark Metrics |
 |---|---|---|---|
@@ -55,13 +55,13 @@ Every module belongs to one of these 8 pipeline stations:
 | **Week 6** | Windows Telemetry Collector | ✅ Done | `collectors/windows/` (`login_collector.py`, `process_collector.py`, `watcher.py`). Windows Security Event Log (Event ID 4624 -> `LOGIN_SUCCESS`, Event ID 4625 -> `LOGIN_FAILURE`) via `pywin32` + process creation/termination tracking (`PROCESS_START`, `PROCESS_END`) via `psutil`. Configuration from `configs/base.yaml`. |
 | **Week 7** | Network & File Collectors | ✅ Done | `collectors/filesystem/` (`file_watcher.py` using `watchdog`, SHA-256 chunked hashing, Shannon entropy, double-extension detection, browser temp download completion handling for `FILE_CREATE` and `FILE_DOWNLOAD`). `collectors/network/` (`dns_collector.py` with Windows DNS cache inspection and socket connection monitoring for `DNS_QUERY` and `NETWORK_CONNECTION`). Master multi-collector orchestrator `collectors/watcher.py`. |
 | **Week 8** | Behavior & File Models | ✅ Done | `ml/file_model/` (`features.py`, `scorer.py`) with static metadata risk scoring (double extension masquerading, Shannon entropy $> 7.2$, dropper sizing, phishing lure keywords). `ml/behavior_model/` (`features.py`, `anomaly.py`) with unsupervised `IsolationForest` behavioral anomaly detector (brute-force logins, off-hour surges, process storms). Wired into background agent pipeline and `/ml/file/score`, `/ml/behavior/score` endpoints. |
-| **Weeks 9–10** | Correlation Engine | ⏳ Next | Cross-source attack chain reconstruction (`URL -> download -> process -> network`). |
-| **Week 11** | Risk Scoring Engine | ⏳ Pending | Weighted evidence scoring combining ML, severity, recency, and chain length. |
+| **Weeks 9–10** | Correlation Engine | ✅ Done | `correlation/` (`graph.py`, `engine.py`). In-memory sliding window + SQLite `incidents` persistence (`storage/database.py`, `storage/repository.py`). Entity-relationship `AttackGraph` linking `URL_VISIT -> BROWSER_DOWNLOAD / FILE_DOWNLOAD -> PROCESS_START -> DNS_QUERY / NETWORK_CONNECTION` and credential brute-force sequences into unified incidents via shared `correlation_id`. Exposed `/incidents` and `/incidents/{correlation_id}` API endpoints. |
+| **Week 11** | Risk Scoring Engine | ⏳ Next | Weighted evidence scoring combining ML, severity, recency, and chain length. |
 | **Week 12** | Decision & Response Layer | ⏳ Pending | Policy rules (ALLOW/WARN/BLOCK) + Windows desktop notifications + safe quarantine. |
 | **Week 13** | Local LLM & Dashboard | ⏳ Pending | Ollama local explanation generator + React monitoring dashboard. |
 | **Week 14** | Packaging & Evaluation | ⏳ Pending | Windows background service + end-to-end benchmark reporting. |
 
-**Current Test Suite**: 52 automated tests passing in ~8.5 seconds (`python -m pytest tests/ -v`).
+**Current Test Suite**: 59 automated tests passing (`python -m pytest tests/ -v`).
 
 ---
 

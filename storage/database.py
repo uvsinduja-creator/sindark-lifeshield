@@ -66,6 +66,26 @@ def init_db() -> None:
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_detections_timestamp ON detections(timestamp)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_detections_severity ON detections(severity)")
 
+        # Correlated Incidents table (Weeks 9-10)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS incidents (
+                correlation_id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                max_risk_score REAL NOT NULL,
+                event_count INTEGER NOT NULL,
+                event_types TEXT NOT NULL,
+                entities TEXT NOT NULL,
+                stages TEXT NOT NULL,
+                first_seen TEXT NOT NULL,
+                last_seen TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'OPEN',
+                graph_json TEXT NOT NULL
+            )
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_incidents_last_seen ON incidents(last_seen)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_incidents_severity ON incidents(severity)")
+
         conn.commit()
 
 

@@ -40,12 +40,12 @@ exposed via `api/` (FastAPI backend).
 | `collectors/network/` | Windows DNS query cache & active network connection monitor | ✅ Completed | Week 7 |
 | `ml/behavior_model/` | Isolation Forest unsupervised behavioral anomaly detector | ✅ Completed | Week 8 |
 | `ml/file_model/` | Static metadata & heuristic file risk scoring engine | ✅ Completed | Week 8 |
-| `correlation/` | Cross-source attack chain correlation engine | ⏳ Next | Week 9-10 |
-| `risk/` | Multi-factor risk scoring engine | ⏳ Scheduled | Week 11 |
+| `correlation/` | Cross-source attack chain correlation engine & attack graph | ✅ Completed | Week 9-10 |
+| `risk/` | Multi-factor risk scoring engine | ⏳ Next | Week 11 |
 | `decision/` | Thresholds -> ALLOW/WARN/BLOCK + response actions & toasts | ⏳ Scheduled | Week 11-12 |
 | `llm/` | Local Ollama integration for plain-English explanations | ⏳ Scheduled | Week 13 |
 | `frontend/` | React dashboard | ⏳ Scheduled | Week 13 |
-| `tests/` | 52 automated pytest unit + integration tests (all passing) | ✅ Active | ongoing |
+| `tests/` | 59 automated pytest unit + integration tests (all passing) | ✅ Active | ongoing |
 
 ---
 
@@ -55,7 +55,7 @@ exposed via `api/` (FastAPI backend).
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Run automated test suite (52 tests)
+# 2. Run automated test suite (59 tests)
 python -m pytest tests/ -v
 
 # 3. Start the LifeShield Agent
@@ -83,4 +83,5 @@ feature/ml-nlp            (Week 5)
 feature/windows           (Week 6)
 feature/network-file      (Week 7)
 feature/ml-behavior-file  (Week 8)
+feature/correlation       (Weeks 9-10)
 ```

@@ -43,3 +43,11 @@ collectors:
     poll_interval_seconds: 5
     # Seconds between DNS cache inspection polls
     dns_poll_interval_seconds: 5
+
+correlation:
+  # Sliding time window (seconds) to link related events into one attack chain
+  window_seconds: 300
+  # Maximum number of recent events kept in the in-memory correlation index
+  max_window_events: 1000
+  # Minimum number of linked events required to materialize a correlated incident
+  min_chain_length_for_incident: 2

@@ -26,6 +26,7 @@ from ml.url_model.classifier import url_classifier
 from ml.nlp_model.classifier import scam_classifier
 from ml.file_model.scorer import file_scorer
 from ml.behavior_model.anomaly import behavior_detector
+from correlation.engine import correlation_engine
 
 
 async def background_queue_worker():
@@ -124,6 +125,9 @@ async def background_queue_worker():
                         is_threat=b_eval["is_anomaly"],
                         details=b_eval,
                     )
+
+            # Weeks 9-10: Attack Chain Correlation Engine (Station 4)
+            correlation_engine.process_event(event, persist=True)
 
             # Persist event into SQLite
             repository.save_event(event)

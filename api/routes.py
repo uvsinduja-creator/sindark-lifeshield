@@ -105,6 +105,28 @@ async def get_event_detections(event_id: str):
     return repository.get_detections_by_event_id(event_id)
 
 
+@router.get("/incidents")
+async def list_incidents(
+    limit: int = Query(default=100, ge=1, le=1000),
+    severity: Optional[str] = Query(default=None),
+):
+    """Retrieves correlated multi-event attack chain incidents."""
+    return repository.get_incidents(limit=limit, min_severity=severity)
+
+
+@router.get("/incidents/{correlation_id}")
+async def get_incident_detail(correlation_id: str):
+    """Retrieves a correlated incident along with its linked events and attack graph."""
+    incident = repository.get_incident_by_correlation_id(correlation_id)
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    events = repository.get_events_by_correlation_id(correlation_id)
+    return {
+        "incident": incident,
+        "events": events,
+    }
+
+
 @router.post("/ml/url/score")
 async def score_url_endpoint(req: URLScoreRequest):
     """Direct inference endpoint to evaluate and score any URL for phishing risk."""
@@ -145,6 +167,7 @@ async def health_check():
         "stored_events": stats["total_events"],
         "total_detections": stats.get("total_detections", 0),
         "total_threats": stats.get("total_threats", 0),
+        "total_incidents": stats.get("total_incidents", 0),
     }
 
 
