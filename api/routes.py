@@ -23,6 +23,7 @@ from ml.url_model.classifier import url_classifier
 from ml.nlp_model.classifier import scam_classifier
 from ml.file_model.scorer import file_scorer
 from ml.behavior_model.anomaly import behavior_detector
+from risk.engine import risk_engine
 
 router = APIRouter()
 
@@ -116,15 +117,29 @@ async def list_incidents(
 
 @router.get("/incidents/{correlation_id}")
 async def get_incident_detail(correlation_id: str):
-    """Retrieves a correlated incident along with its linked events and attack graph."""
+    """Retrieves a correlated incident along with its linked events, attack graph, and risk assessment."""
     incident = repository.get_incident_by_correlation_id(correlation_id)
     if not incident:
         raise HTTPException(status_code=404, detail="Incident not found")
     events = repository.get_events_by_correlation_id(correlation_id)
+    risk = repository.get_risk_assessment(correlation_id)
     return {
         "incident": incident,
         "events": events,
+        "risk_assessment": risk,
     }
+
+
+@router.get("/incidents/{correlation_id}/risk")
+async def get_incident_risk(correlation_id: str):
+    """Evaluates or retrieves the composite risk score for a correlated incident."""
+    existing = repository.get_risk_assessment(correlation_id)
+    if existing:
+        return existing
+    events = repository.get_events_by_correlation_id(correlation_id)
+    if not events:
+        raise HTTPException(status_code=404, detail="No events found for correlation_id")
+    return risk_engine.score_events(events, correlation_id=correlation_id, persist=True)
 
 
 @router.post("/ml/url/score")

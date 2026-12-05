@@ -350,3 +350,75 @@ def get_incident_by_correlation_id(correlation_id: str) -> Optional[Dict[str, An
         row = cursor.fetchone()
 
     return _row_to_incident(row) if row else None
+
+
+# --- Risk Scoring Layer (Week 11) -------------------------------------------
+
+def save_risk_assessment(
+    correlation_id: str,
+    composite_score: float,
+    severity: str,
+    recommended_action: str,
+    ml_component: float,
+    severity_component: float,
+    chain_component: float,
+    recency_component: float,
+    breakdown: Dict[str, Any],
+    evaluated_at: Optional[str] = None,
+) -> None:
+    """Saves or updates a composite risk assessment for a correlated incident."""
+    init_db()
+    ts = evaluated_at or datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            INSERT OR REPLACE INTO risk_assessments (
+                correlation_id, composite_score, severity, recommended_action,
+                ml_component, severity_component, chain_component, recency_component,
+                breakdown_json, evaluated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                correlation_id,
+                float(composite_score),
+                severity,
+                recommended_action,
+                float(ml_component),
+                float(severity_component),
+                float(chain_component),
+                float(recency_component),
+                json.dumps(breakdown),
+                ts,
+            ),
+        )
+        conn.commit()
+
+
+def get_risk_assessment(correlation_id: str) -> Optional[Dict[str, Any]]:
+    """Retrieves the composite risk assessment for a correlation_id."""
+    init_db()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM risk_assessments WHERE correlation_id = ?",
+            (correlation_id,),
+        )
+        row = cursor.fetchone()
+
+    if not row:
+        return None
+    return {
+        "correlation_id": row["correlation_id"],
+        "composite_score": row["composite_score"],
+        "severity": row["severity"],
+        "recommended_action": row["recommended_action"],
+        "components": {
+            "ml_confidence": row["ml_component"],
+            "base_severity": row["severity_component"],
+            "chain_depth": row["chain_component"],
+            "recency": row["recency_component"],
+        },
+        "breakdown": json.loads(row["breakdown_json"]) if row["breakdown_json"] else {},
+        "evaluated_at": row["evaluated_at"],
+    }

@@ -51,3 +51,15 @@ correlation:
   max_window_events: 1000
   # Minimum number of linked events required to materialize a correlated incident
   min_chain_length_for_incident: 2
+
+risk_scoring:
+  # Weights for composite risk score (0.00 - 1.00)
+  weights:
+    ml_confidence: 0.45
+    base_severity: 0.25
+    chain_depth: 0.20
+    recency: 0.10
+  # Half-life in seconds for temporal decay of older events
+  half_life_seconds: 600
+  # Maximum chain stages considered for full chain_depth normalization
+  max_stages_for_full_score: 4

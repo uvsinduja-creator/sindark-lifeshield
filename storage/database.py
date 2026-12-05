@@ -86,6 +86,23 @@ def init_db() -> None:
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_incidents_last_seen ON incidents(last_seen)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_incidents_severity ON incidents(severity)")
 
+        # Risk Assessments table (Week 11)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS risk_assessments (
+                correlation_id TEXT PRIMARY KEY,
+                composite_score REAL NOT NULL,
+                severity TEXT NOT NULL,
+                recommended_action TEXT NOT NULL,
+                ml_component REAL NOT NULL,
+                severity_component REAL NOT NULL,
+                chain_component REAL NOT NULL,
+                recency_component REAL NOT NULL,
+                breakdown_json TEXT NOT NULL,
+                evaluated_at TEXT NOT NULL
+            )
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_risk_score ON risk_assessments(composite_score)")
+
         conn.commit()
 
 

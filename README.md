@@ -41,11 +41,11 @@ exposed via `api/` (FastAPI backend).
 | `ml/behavior_model/` | Isolation Forest unsupervised behavioral anomaly detector | ✅ Completed | Week 8 |
 | `ml/file_model/` | Static metadata & heuristic file risk scoring engine | ✅ Completed | Week 8 |
 | `correlation/` | Cross-source attack chain correlation engine & attack graph | ✅ Completed | Week 9-10 |
-| `risk/` | Multi-factor risk scoring engine | ⏳ Next | Week 11 |
-| `decision/` | Thresholds -> ALLOW/WARN/BLOCK + response actions & toasts | ⏳ Scheduled | Week 11-12 |
+| `risk/` | Multi-factor composite risk scoring engine | ✅ Completed | Week 11 |
+| `decision/` | Thresholds -> ALLOW/WARN/BLOCK + response actions & toasts | ⏳ Next | Week 12 |
 | `llm/` | Local Ollama integration for plain-English explanations | ⏳ Scheduled | Week 13 |
 | `frontend/` | React dashboard | ⏳ Scheduled | Week 13 |
-| `tests/` | 59 automated pytest unit + integration tests (all passing) | ✅ Active | ongoing |
+| `tests/` | 64 automated pytest unit + integration tests (all passing) | ✅ Active | ongoing |
 
 ---
 
@@ -55,7 +55,7 @@ exposed via `api/` (FastAPI backend).
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Run automated test suite (59 tests)
+# 2. Run automated test suite (64 tests)
 python -m pytest tests/ -v
 
 # 3. Start the LifeShield Agent
@@ -84,4 +84,5 @@ feature/windows           (Week 6)
 feature/network-file      (Week 7)
 feature/ml-behavior-file  (Week 8)
 feature/correlation       (Weeks 9-10)
+feature/risk              (Week 11)
 ```

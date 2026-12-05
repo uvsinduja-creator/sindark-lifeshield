@@ -27,6 +27,7 @@ from ml.nlp_model.classifier import scam_classifier
 from ml.file_model.scorer import file_scorer
 from ml.behavior_model.anomaly import behavior_detector
 from correlation.engine import correlation_engine
+from risk.engine import risk_engine
 
 
 async def background_queue_worker():
@@ -127,10 +128,15 @@ async def background_queue_worker():
                     )
 
             # Weeks 9-10: Attack Chain Correlation Engine (Station 4)
-            correlation_engine.process_event(event, persist=True)
+            cid = correlation_engine.process_event(event, persist=True)
 
             # Persist event into SQLite
             repository.save_event(event)
+
+            # Week 11: Composite Risk Scoring Engine (Station 5)
+            chain = correlation_engine.chains.get(cid)
+            if chain and chain.event_count >= correlation_engine.min_chain_length:
+                risk_engine.score_incident(cid, persist=True)
             event_bus.task_done()
         except asyncio.CancelledError:
             break
