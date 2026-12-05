@@ -43,7 +43,7 @@ Every module belongs to one of these 8 pipeline stations:
 
 ---
 
-## 📊 3. Current Implementation Status (Weeks 1 – 13 Completed)
+## 📊 3. Current Implementation Status (Weeks 1 – 14 Completed)
 
 | Week | Component | Status | Key Deliverables & Benchmark Metrics |
 |---|---|---|---|
@@ -59,9 +59,9 @@ Every module belongs to one of these 8 pipeline stations:
 | **Week 11** | Risk Scoring Engine | ✅ Done | `risk/engine.py` (`RiskScoringEngine`) + `risk_assessments` SQLite table (`storage/database.py`, `storage/repository.py`). Combines ML confidence, intrinsic event severity (with brute-force amplification), kill-chain stage depth, and exponential temporal decay into a composite `[0.00, 1.00]` risk score and recommended action (`ALLOW`/`MONITOR`/`WARN`/`STRONG_WARNING`/`BLOCK`). Exposed `GET /incidents/{correlation_id}/risk`. |
 | **Week 12** | Decision & Response Layer | ✅ Done | `decision/` (`policy.py`, `response/toast.py`, `response/quarantine.py`) + `decisions` and `quarantine` SQLite tables (`storage/database.py`, `storage/repository.py`). Maps risk scores to `ALLOW`/`MONITOR`/`WARN`/`STRONG_WARNING`/`BLOCK`, dispatches native Windows desktop toast alerts, and safely isolates malicious files into `./quarantine/*.quar` with restore support. Exposed `/decisions`, `/quarantine`, and `/quarantine/{id}/restore`. |
 | **Week 13** | Local LLM & Dashboard | ✅ Done | `llm/ollama_client.py` (`OllamaExplainer` with local Ollama `/api/generate` + deterministic offline fallback + `explanations` SQLite cache) and `frontend/` (React 18 + Vite 5 security console showing live KPIs, correlated attack chains, AI explanations, event stream, policy decisions, and one-click quarantine restore; production build verified). Exposed `GET/POST /incidents/{correlation_id}/explain`. |
-| **Week 14** | Packaging & Evaluation | ⏳ Next | Windows background service + end-to-end benchmark reporting. |
+| **Week 14** | Packaging & Evaluation | ✅ Done | `service.py` (`LifeShieldRuntime` + `LifeShieldService` via `win32serviceutil` + `--standalone` foreground runner) and `scripts/benchmark.py` (200-event end-to-end benchmark: **0.444 ms** avg ingestion latency, **0.889 ms** p95, **12.01 events/sec** full pipeline throughput, **+8.11 MB** RSS delta). All 14 weeks complete. |
 
-**Current Test Suite**: 72 automated tests passing (`python -m pytest tests/ -v`).
+**Current Test Suite**: 75 automated tests passing (`python -m pytest tests/ -v`).
 
 ---
 

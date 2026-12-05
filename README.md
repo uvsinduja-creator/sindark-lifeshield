@@ -45,7 +45,8 @@ exposed via `api/` (FastAPI backend).
 | `decision/` | Thresholds -> ALLOW/WARN/BLOCK + response actions, toasts & quarantine | ✅ Completed | Week 12 |
 | `llm/` | Local Ollama integration for plain-English explanations | ✅ Completed | Week 13 |
 | `frontend/` | React + Vite security analyst dashboard | ✅ Completed | Week 13 |
-| `tests/` | 72 automated pytest unit + integration tests (all passing) | ✅ Active | ongoing |
+| `tests/` | 75 automated pytest unit + integration tests (all passing) | ✅ Active | ongoing |
+| `service.py` & `scripts/` | Windows Service wrapper (`LifeShieldService`) & end-to-end benchmark | ✅ Completed | Week 14 |
 
 ---
 
@@ -55,7 +56,7 @@ exposed via `api/` (FastAPI backend).
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Run automated test suite (72 tests)
+# 2. Run automated test suite (75 tests)
 python -m pytest tests/ -v
 
 # 3. Start the LifeShield Agent
@@ -65,6 +66,15 @@ python agent/main.py
 
 # 4. (Optional) Run Master telemetry collector daemon (Station 1: Watch)
 python -m collectors.watcher
+
+# 5. (Optional) Run unified Agent + Collectors in standalone mode or as Windows Service
+python service.py --standalone
+
+# 6. (Optional) Run React Security Console (in frontend/)
+cd frontend && npm run dev
+
+# 7. Run end-to-end pipeline benchmark
+python scripts/benchmark.py 200
 ```
 
 ---
@@ -87,4 +97,5 @@ feature/correlation       (Weeks 9-10)
 feature/risk              (Week 11)
 feature/decision          (Week 12)
 feature/explain           (Week 13)
+feature/packaging         (Week 14)
 ```
