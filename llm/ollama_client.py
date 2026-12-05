@@ -147,7 +147,7 @@ class OllamaExplainer:
                         "prompt": prompt,
                         "stream": False,
                     },
-                    timeout=self.timeout,
+                    timeout=(1.5, self.timeout),
                 )
                 if resp.status_code == 200:
                     body = resp.json()
