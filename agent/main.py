@@ -28,6 +28,7 @@ from ml.file_model.scorer import file_scorer
 from ml.behavior_model.anomaly import behavior_detector
 from correlation.engine import correlation_engine
 from risk.engine import risk_engine
+from decision.policy import policy_engine
 
 
 async def background_queue_worker():
@@ -135,8 +136,36 @@ async def background_queue_worker():
 
             # Week 11: Composite Risk Scoring Engine (Station 5)
             chain = correlation_engine.chains.get(cid)
+            file_path_candidate = event.data.get("path") if isinstance(event.data, dict) else None
             if chain and chain.event_count >= correlation_engine.min_chain_length:
-                risk_engine.score_incident(cid, persist=True)
+                risk_eval = risk_engine.score_incident(cid, persist=True)
+                policy_engine.evaluate_and_act(
+                    risk_score=risk_eval["composite_score"],
+                    reason=f"Correlated incident ({', '.join(risk_eval['breakdown'].get('stages', []))})",
+                    correlation_id=cid,
+                    event_id=event.event_id,
+                    file_path=file_path_candidate,
+                    persist=True,
+                )
+            else:
+                # Single-event policy evaluation when risk_score is elevated
+                single_score = max(
+                    [
+                        float(event.data[k])
+                        for k in ("risk_score", "file_risk_score", "anomaly_score")
+                        if isinstance(event.data, dict) and isinstance(event.data.get(k), (int, float))
+                    ],
+                    default=0.0,
+                )
+                if single_score > 0.0:
+                    policy_engine.evaluate_and_act(
+                        risk_score=single_score,
+                        reason=f"Single-event threat assessment ({event.event_type})",
+                        correlation_id=cid,
+                        event_id=event.event_id,
+                        file_path=file_path_candidate,
+                        persist=True,
+                    )
             event_bus.task_done()
         except asyncio.CancelledError:
             break

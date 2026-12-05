@@ -422,3 +422,159 @@ def get_risk_assessment(correlation_id: str) -> Optional[Dict[str, Any]]:
         "breakdown": json.loads(row["breakdown_json"]) if row["breakdown_json"] else {},
         "evaluated_at": row["evaluated_at"],
     }
+
+
+# --- Decision & Response Layer (Week 12) ------------------------------------
+
+def save_decision(
+    action: str,
+    risk_score: float,
+    severity: str,
+    reason: str,
+    correlation_id: Optional[str] = None,
+    event_id: Optional[str] = None,
+    notified: bool = False,
+    quarantined: bool = False,
+    details: Optional[Dict[str, Any]] = None,
+    decision_id: Optional[str] = None,
+) -> str:
+    """Persists an enforcement decision (ALLOW/MONITOR/WARN/STRONG_WARNING/BLOCK)."""
+    init_db()
+    dec_id = decision_id or str(uuid4())
+    ts = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            INSERT OR REPLACE INTO decisions (
+                decision_id, correlation_id, event_id, risk_score, severity,
+                action, notified, quarantined, reason, details_json, timestamp
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                dec_id,
+                correlation_id,
+                event_id,
+                float(risk_score),
+                severity,
+                action,
+                1 if notified else 0,
+                1 if quarantined else 0,
+                reason,
+                json.dumps(details or {}),
+                ts,
+            ),
+        )
+        conn.commit()
+    return dec_id
+
+
+def get_decisions(limit: int = 100, action: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Retrieves recent enforcement decisions."""
+    init_db()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        if action:
+            cursor.execute(
+                "SELECT * FROM decisions WHERE action = ? ORDER BY timestamp DESC LIMIT ?",
+                (action.upper(), limit),
+            )
+        else:
+            cursor.execute(
+                "SELECT * FROM decisions ORDER BY timestamp DESC LIMIT ?",
+                (limit,),
+            )
+        rows = cursor.fetchall()
+
+    return [
+        {
+            "decision_id": r["decision_id"],
+            "correlation_id": r["correlation_id"],
+            "event_id": r["event_id"],
+            "risk_score": r["risk_score"],
+            "severity": r["severity"],
+            "action": r["action"],
+            "notified": bool(r["notified"]),
+            "quarantined": bool(r["quarantined"]),
+            "reason": r["reason"],
+            "details": json.loads(r["details_json"]) if r["details_json"] else {},
+            "timestamp": r["timestamp"],
+        }
+        for r in rows
+    ]
+
+
+def save_quarantine_record(
+    quarantine_id: str,
+    original_path: str,
+    quarantine_path: str,
+    reason: str,
+    sha256: Optional[str] = None,
+    correlation_id: Optional[str] = None,
+    status: str = "QUARANTINED",
+) -> None:
+    """Persists a quarantined file record."""
+    init_db()
+    ts = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            INSERT OR REPLACE INTO quarantine (
+                quarantine_id, original_path, quarantine_path, sha256,
+                reason, correlation_id, status, quarantined_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                quarantine_id,
+                original_path,
+                quarantine_path,
+                sha256,
+                reason,
+                correlation_id,
+                status,
+                ts,
+            ),
+        )
+        conn.commit()
+
+
+def get_quarantine_records(limit: int = 100, status: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Lists quarantined files."""
+    init_db()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        if status:
+            cursor.execute(
+                "SELECT * FROM quarantine WHERE status = ? ORDER BY quarantined_at DESC LIMIT ?",
+                (status.upper(), limit),
+            )
+        else:
+            cursor.execute(
+                "SELECT * FROM quarantine ORDER BY quarantined_at DESC LIMIT ?",
+                (limit,),
+            )
+        rows = cursor.fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_quarantine_record_by_id(quarantine_id: str) -> Optional[Dict[str, Any]]:
+    """Retrieves a single quarantine record."""
+    init_db()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM quarantine WHERE quarantine_id = ?", (quarantine_id,))
+        row = cursor.fetchone()
+    return dict(row) if row else None
+
+
+def update_quarantine_status(quarantine_id: str, status: str) -> None:
+    """Updates quarantine record status (e.g. RESTORED)."""
+    init_db()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE quarantine SET status = ? WHERE quarantine_id = ?",
+            (status.upper(), quarantine_id),
+        )
+        conn.commit()

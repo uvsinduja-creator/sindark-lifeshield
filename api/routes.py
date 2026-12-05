@@ -24,6 +24,7 @@ from ml.nlp_model.classifier import scam_classifier
 from ml.file_model.scorer import file_scorer
 from ml.behavior_model.anomaly import behavior_detector
 from risk.engine import risk_engine
+from decision.response.quarantine import restore_file
 
 router = APIRouter()
 
@@ -140,6 +141,32 @@ async def get_incident_risk(correlation_id: str):
     if not events:
         raise HTTPException(status_code=404, detail="No events found for correlation_id")
     return risk_engine.score_events(events, correlation_id=correlation_id, persist=True)
+
+
+@router.get("/decisions")
+async def list_decisions(
+    limit: int = Query(default=100, ge=1, le=1000),
+    action: Optional[str] = Query(default=None),
+):
+    """Retrieves enforcement decisions recorded by the policy engine."""
+    return repository.get_decisions(limit=limit, action=action)
+
+
+@router.get("/quarantine")
+async def list_quarantined_files(
+    limit: int = Query(default=100, ge=1, le=1000),
+    status_filter: Optional[str] = Query(default=None, alias="status"),
+):
+    """Lists quarantined files."""
+    return repository.get_quarantine_records(limit=limit, status=status_filter)
+
+
+@router.post("/quarantine/{quarantine_id}/restore")
+async def restore_quarantined_file(quarantine_id: str):
+    """Restores a quarantined file back to its original location."""
+    if not restore_file(quarantine_id):
+        raise HTTPException(status_code=404, detail="Quarantine record or file not found")
+    return {"status": "restored", "quarantine_id": quarantine_id}
 
 
 @router.post("/ml/url/score")

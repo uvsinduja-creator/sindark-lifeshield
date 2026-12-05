@@ -43,7 +43,7 @@ Every module belongs to one of these 8 pipeline stations:
 
 ---
 
-## 📊 3. Current Implementation Status (Weeks 1 – 11 Completed)
+## 📊 3. Current Implementation Status (Weeks 1 – 12 Completed)
 
 | Week | Component | Status | Key Deliverables & Benchmark Metrics |
 |---|---|---|---|
@@ -57,11 +57,11 @@ Every module belongs to one of these 8 pipeline stations:
 | **Week 8** | Behavior & File Models | ✅ Done | `ml/file_model/` (`features.py`, `scorer.py`) with static metadata risk scoring (double extension masquerading, Shannon entropy $> 7.2$, dropper sizing, phishing lure keywords). `ml/behavior_model/` (`features.py`, `anomaly.py`) with unsupervised `IsolationForest` behavioral anomaly detector (brute-force logins, off-hour surges, process storms). Wired into background agent pipeline and `/ml/file/score`, `/ml/behavior/score` endpoints. |
 | **Weeks 9–10** | Correlation Engine | ✅ Done | `correlation/` (`graph.py`, `engine.py`). In-memory sliding window + SQLite `incidents` persistence (`storage/database.py`, `storage/repository.py`). Entity-relationship `AttackGraph` linking `URL_VISIT -> BROWSER_DOWNLOAD / FILE_DOWNLOAD -> PROCESS_START -> DNS_QUERY / NETWORK_CONNECTION` and credential brute-force sequences into unified incidents via shared `correlation_id`. Exposed `/incidents` and `/incidents/{correlation_id}` API endpoints. |
 | **Week 11** | Risk Scoring Engine | ✅ Done | `risk/engine.py` (`RiskScoringEngine`) + `risk_assessments` SQLite table (`storage/database.py`, `storage/repository.py`). Combines ML confidence, intrinsic event severity (with brute-force amplification), kill-chain stage depth, and exponential temporal decay into a composite `[0.00, 1.00]` risk score and recommended action (`ALLOW`/`MONITOR`/`WARN`/`STRONG_WARNING`/`BLOCK`). Exposed `GET /incidents/{correlation_id}/risk`. |
-| **Week 12** | Decision & Response Layer | ⏳ Next | Policy rules (ALLOW/WARN/BLOCK) + Windows desktop notifications + safe quarantine. |
-| **Week 13** | Local LLM & Dashboard | ⏳ Pending | Ollama local explanation generator + React monitoring dashboard. |
+| **Week 12** | Decision & Response Layer | ✅ Done | `decision/` (`policy.py`, `response/toast.py`, `response/quarantine.py`) + `decisions` and `quarantine` SQLite tables (`storage/database.py`, `storage/repository.py`). Maps risk scores to `ALLOW`/`MONITOR`/`WARN`/`STRONG_WARNING`/`BLOCK`, dispatches native Windows desktop toast alerts, and safely isolates malicious files into `./quarantine/*.quar` with restore support. Exposed `/decisions`, `/quarantine`, and `/quarantine/{id}/restore`. |
+| **Week 13** | Local LLM & Dashboard | ⏳ Next | Ollama local explanation generator + React monitoring dashboard. |
 | **Week 14** | Packaging & Evaluation | ⏳ Pending | Windows background service + end-to-end benchmark reporting. |
 
-**Current Test Suite**: 64 automated tests passing (`python -m pytest tests/ -v`).
+**Current Test Suite**: 69 automated tests passing (`python -m pytest tests/ -v`).
 
 ---
 

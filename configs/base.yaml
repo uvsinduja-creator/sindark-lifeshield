@@ -63,3 +63,19 @@ risk_scoring:
   half_life_seconds: 600
   # Maximum chain stages considered for full chain_depth normalization
   max_stages_for_full_score: 4
+
+decision:
+  # Enable/disable active desktop responses (safe to toggle for headless testing)
+  enable_toast_notifications: true
+  enable_auto_quarantine: true
+  # Directory where quarantined files are safely isolated
+  quarantine_dir: "./quarantine"
+  # Minimum action level that triggers a Windows desktop toast notification
+  notify_on_actions:
+    - "WARN"
+    - "STRONG_WARNING"
+    - "BLOCK"
+  # Minimum action level that triggers automatic file quarantine
+  quarantine_on_actions:
+    - "BLOCK"
+    - "STRONG_WARNING"

@@ -103,6 +103,39 @@ def init_db() -> None:
         """)
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_risk_score ON risk_assessments(composite_score)")
 
+        # Enforcement Decisions table (Week 12)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS decisions (
+                decision_id TEXT PRIMARY KEY,
+                correlation_id TEXT,
+                event_id TEXT,
+                risk_score REAL NOT NULL,
+                severity TEXT NOT NULL,
+                action TEXT NOT NULL,
+                notified INTEGER NOT NULL DEFAULT 0,
+                quarantined INTEGER NOT NULL DEFAULT 0,
+                reason TEXT NOT NULL,
+                details_json TEXT NOT NULL,
+                timestamp TEXT NOT NULL
+            )
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_decisions_action ON decisions(action)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_decisions_timestamp ON decisions(timestamp)")
+
+        # Quarantined Files table (Week 12)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS quarantine (
+                quarantine_id TEXT PRIMARY KEY,
+                original_path TEXT NOT NULL,
+                quarantine_path TEXT NOT NULL,
+                sha256 TEXT,
+                reason TEXT NOT NULL,
+                correlation_id TEXT,
+                status TEXT NOT NULL DEFAULT 'QUARANTINED',
+                quarantined_at TEXT NOT NULL
+            )
+        """)
+
         conn.commit()
 
 
