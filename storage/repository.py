@@ -578,3 +578,41 @@ def update_quarantine_status(quarantine_id: str, status: str) -> None:
             (status.upper(), quarantine_id),
         )
         conn.commit()
+
+
+# --- Plain-English Explanations Layer (Week 13) -----------------------------
+
+def save_explanation(
+    correlation_id: str,
+    explanation: str,
+    provider: str,
+    model: str,
+    generated_at: Optional[str] = None,
+) -> None:
+    """Caches a plain-English incident explanation in SQLite."""
+    init_db()
+    ts = generated_at or datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            INSERT OR REPLACE INTO explanations (
+                correlation_id, explanation, provider, model, generated_at
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            (correlation_id, explanation, provider, model, ts),
+        )
+        conn.commit()
+
+
+def get_explanation(correlation_id: str) -> Optional[Dict[str, Any]]:
+    """Retrieves a cached plain-English explanation by correlation_id."""
+    init_db()
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM explanations WHERE correlation_id = ?",
+            (correlation_id,),
+        )
+        row = cursor.fetchone()
+    return dict(row) if row else None

@@ -25,6 +25,7 @@ from ml.file_model.scorer import file_scorer
 from ml.behavior_model.anomaly import behavior_detector
 from risk.engine import risk_engine
 from decision.response.quarantine import restore_file
+from llm.ollama_client import ollama_explainer
 
 router = APIRouter()
 
@@ -124,11 +125,29 @@ async def get_incident_detail(correlation_id: str):
         raise HTTPException(status_code=404, detail="Incident not found")
     events = repository.get_events_by_correlation_id(correlation_id)
     risk = repository.get_risk_assessment(correlation_id)
+    explanation = repository.get_explanation(correlation_id)
     return {
         "incident": incident,
         "events": events,
         "risk_assessment": risk,
+        "explanation": explanation,
     }
+
+
+@router.get("/incidents/{correlation_id}/explain")
+@router.post("/incidents/{correlation_id}/explain")
+async def explain_incident_endpoint(correlation_id: str, refresh: bool = Query(default=False)):
+    """Returns or generates a plain-English explanation for a correlated incident."""
+    if not refresh:
+        cached = repository.get_explanation(correlation_id)
+        if cached:
+            return cached
+
+    incident = repository.get_incident_by_correlation_id(correlation_id)
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    risk = repository.get_risk_assessment(correlation_id)
+    return ollama_explainer.explain_incident(incident, risk=risk, persist=True)
 
 
 @router.get("/incidents/{correlation_id}/risk")

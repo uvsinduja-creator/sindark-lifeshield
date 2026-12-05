@@ -43,9 +43,9 @@ exposed via `api/` (FastAPI backend).
 | `correlation/` | Cross-source attack chain correlation engine & attack graph | ✅ Completed | Week 9-10 |
 | `risk/` | Multi-factor composite risk scoring engine | ✅ Completed | Week 11 |
 | `decision/` | Thresholds -> ALLOW/WARN/BLOCK + response actions, toasts & quarantine | ✅ Completed | Week 12 |
-| `llm/` | Local Ollama integration for plain-English explanations | ⏳ Next | Week 13 |
-| `frontend/` | React dashboard | ⏳ Next | Week 13 |
-| `tests/` | 69 automated pytest unit + integration tests (all passing) | ✅ Active | ongoing |
+| `llm/` | Local Ollama integration for plain-English explanations | ✅ Completed | Week 13 |
+| `frontend/` | React + Vite security analyst dashboard | ✅ Completed | Week 13 |
+| `tests/` | 72 automated pytest unit + integration tests (all passing) | ✅ Active | ongoing |
 
 ---
 
@@ -55,7 +55,7 @@ exposed via `api/` (FastAPI backend).
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Run automated test suite (69 tests)
+# 2. Run automated test suite (72 tests)
 python -m pytest tests/ -v
 
 # 3. Start the LifeShield Agent
@@ -86,4 +86,5 @@ feature/ml-behavior-file  (Week 8)
 feature/correlation       (Weeks 9-10)
 feature/risk              (Week 11)
 feature/decision          (Week 12)
+feature/explain           (Week 13)
 ```

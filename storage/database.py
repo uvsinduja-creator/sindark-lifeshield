@@ -136,6 +136,17 @@ def init_db() -> None:
             )
         """)
 
+        # Plain-English LLM Explanations table (Week 13)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS explanations (
+                correlation_id TEXT PRIMARY KEY,
+                explanation TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                model TEXT NOT NULL,
+                generated_at TEXT NOT NULL
+            )
+        """)
+
         conn.commit()
 
 

@@ -79,3 +79,9 @@ decision:
   quarantine_on_actions:
     - "BLOCK"
     - "STRONG_WARNING"
+
+llm:
+  enabled: true
+  ollama_url: "http://127.0.0.1:11434"
+  model: "llama3"
+  timeout_seconds: 15
