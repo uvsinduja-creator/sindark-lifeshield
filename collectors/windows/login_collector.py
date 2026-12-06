@@ -212,7 +212,7 @@ def poll_login_events(
                     payload = _build_payload(ev, ev_id, event_type)
                     try:
                         resp = requests.post(_url, json=payload, timeout=5)
-                        if resp.status_code not in (200, 201):
+                        if resp.status_code not in (200, 201, 202):
                             logger.warning("Agent rejected event: %s", resp.text[:200])
                         else:
                             events_found += 1

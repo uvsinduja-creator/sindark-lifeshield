@@ -115,7 +115,7 @@ def _post_event(url: str, payload: dict) -> None:
     """Fire-and-forget POST; logs warnings on failure, never raises."""
     try:
         resp = requests.post(url, json=payload, timeout=5)
-        if resp.status_code not in (200, 201):
+        if resp.status_code not in (200, 201, 202):
             logger.warning("Agent rejected process event: %s", resp.text[:200])
     except requests.RequestException as exc:
         logger.warning("Could not reach agent at %s: %s", url, exc)
