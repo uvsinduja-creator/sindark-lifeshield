@@ -134,14 +134,22 @@ async def test_end_to_end_api_explain_incident(client: AsyncClient):
     cid = ev_resp.json()["correlation_id"]
     assert cid is not None
 
-    with patch("requests.post", side_effect=requests.ConnectionError("Ollama offline")):
+    mock_ollama_resp = MagicMock()
+    mock_ollama_resp.status_code = 200
+    mock_ollama_resp.json.return_value = {
+        "response": "A user visited verify-bank-login.tk and downloaded bank_statement.pdf.exe."
+    }
+
+    with patch("requests.post", return_value=mock_ollama_resp):
         exp_resp = await client.post(f"/incidents/{cid}/explain")
     assert exp_resp.status_code == 200
     exp = exp_resp.json()
     assert exp["correlation_id"] == cid
+    assert exp["provider"] == "ollama"
     assert len(exp["explanation"]) > 20
 
     # Cached retrieval should work without hitting Ollama again
-    cached_resp = await client.get(f"/incidents/{cid}/explain")
+    with patch("requests.post", side_effect=AssertionError("Should not call Ollama on cache hit")):
+        cached_resp = await client.get(f"/incidents/{cid}/explain")
     assert cached_resp.status_code == 200
     assert cached_resp.json()["explanation"] == exp["explanation"]

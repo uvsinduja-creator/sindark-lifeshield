@@ -225,6 +225,13 @@ def poll_login_events(
                 logger.info("Login collector: sent %d events this cycle", events_found)
 
         except Exception as exc:
+            win_err = exc.args[0] if getattr(exc, "args", None) else None
+            if win_err == 1314 or "1314" in str(exc) or "privilege is not held" in str(exc).lower():
+                logger.warning(
+                    "Login collector paused: Windows Security Event Log requires Administrator privileges "
+                    "(Error 1314). Run as Administrator to monitor Windows logon events."
+                )
+                return
             logger.warning("Login collector error: %s", exc)
 
         stop_event.wait(timeout=_interval)

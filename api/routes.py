@@ -24,6 +24,7 @@ from ml.nlp_model.classifier import scam_classifier
 from ml.file_model.scorer import file_scorer
 from ml.behavior_model.anomaly import behavior_detector
 from risk.engine import risk_engine
+from decision.policy import policy_engine
 from decision.response.quarantine import quarantine_file, restore_file
 from llm.ollama_client import ollama_explainer
 
@@ -64,6 +65,10 @@ class QuarantineRequest(BaseModel):
     file_path: str
     reason: str = "User-requested quarantine"
     correlation_id: Optional[str] = None
+
+
+class AutoQuarantineToggleRequest(BaseModel):
+    enabled: bool
 
 
 @router.post("/events", status_code=status.HTTP_202_ACCEPTED)
@@ -146,7 +151,7 @@ async def explain_incident_endpoint(correlation_id: str, refresh: bool = Query(d
     """Returns or generates a plain-English explanation for a correlated incident."""
     if not refresh:
         cached = repository.get_explanation(correlation_id)
-        if cached:
+        if cached and cached.get("provider") == "ollama":
             return cached
 
     incident = repository.get_incident_by_correlation_id(correlation_id)
@@ -175,6 +180,25 @@ async def list_decisions(
 ):
     """Retrieves enforcement decisions recorded by the policy engine."""
     return repository.get_decisions(limit=limit, action=action)
+
+
+@router.get("/decision/settings")
+async def get_decision_settings():
+    """Returns current decision & response settings (e.g. auto-quarantine toggle)."""
+    return {
+        "enable_auto_quarantine": policy_engine.enable_quarantine,
+        "enable_toast_notifications": policy_engine.enable_toast,
+    }
+
+
+@router.post("/decision/auto-quarantine")
+async def set_auto_quarantine(req: AutoQuarantineToggleRequest):
+    """Enables or disables automatic file quarantine at runtime."""
+    policy_engine.enable_quarantine = bool(req.enabled)
+    return {
+        "enable_auto_quarantine": policy_engine.enable_quarantine,
+        "enable_toast_notifications": policy_engine.enable_toast,
+    }
 
 
 @router.get("/quarantine")

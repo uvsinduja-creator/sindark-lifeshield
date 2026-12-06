@@ -140,22 +140,39 @@ class OllamaExplainer:
 
         if self.enabled:
             try:
+                model_to_use = self.model
                 resp = requests.post(
                     f"{self.ollama_url}/api/generate",
                     json={
-                        "model": self.model,
+                        "model": model_to_use,
                         "prompt": prompt,
                         "stream": False,
                     },
                     timeout=(1.5, self.timeout),
                 )
+                # If configured model name isn't pulled, auto-detect an installed Ollama model
+                if resp.status_code == 404:
+                    tags_resp = requests.get(f"{self.ollama_url}/api/tags", timeout=1.5)
+                    if tags_resp.status_code == 200:
+                        models = tags_resp.json().get("models", [])
+                        if models:
+                            model_to_use = models[0].get("name", model_to_use)
+                            resp = requests.post(
+                                f"{self.ollama_url}/api/generate",
+                                json={
+                                    "model": model_to_use,
+                                    "prompt": prompt,
+                                    "stream": False,
+                                },
+                                timeout=(1.5, self.timeout),
+                            )
                 if resp.status_code == 200:
                     body = resp.json()
                     text = (body.get("response") or "").strip()
                     if text:
                         explanation_text = text
                         provider = "ollama"
-                        model_used = self.model
+                        model_used = model_to_use
             except requests.RequestException as exc:
                 logger.debug("Ollama not reachable at %s (%s); using local fallback.", self.ollama_url, exc)
             except Exception as exc:

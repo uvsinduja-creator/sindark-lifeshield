@@ -9,18 +9,21 @@ export default function App() {
   const [decisions, setDecisions] = useState([])
   const [quarantine, setQuarantine] = useState([])
   const [explanations, setExplanations] = useState({})
+  const [explainingId, setExplainingId] = useState(null)
+  const [autoQuarantine, setAutoQuarantine] = useState(false)
   const [activeTab, setActiveTab] = useState('incidents')
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [error, setError] = useState(null)
 
   const fetchAll = useCallback(async () => {
     try {
-      const [hRes, iRes, eRes, dRes, qRes] = await Promise.all([
+      const [hRes, iRes, eRes, dRes, qRes, sRes] = await Promise.all([
         fetch(`${API_BASE}/health`),
         fetch(`${API_BASE}/incidents?limit=50`),
         fetch(`${API_BASE}/events?limit=50`),
         fetch(`${API_BASE}/decisions?limit=50`),
         fetch(`${API_BASE}/quarantine?limit=50`),
+        fetch(`${API_BASE}/decision/settings`),
       ])
       if (!hRes.ok) throw new Error(`Agent returned HTTP ${hRes.status}`)
       setHealth(await hRes.json())
@@ -28,6 +31,10 @@ export default function App() {
       setEvents(await eRes.json())
       setDecisions(await dRes.json())
       setQuarantine(await qRes.json())
+      if (sRes.ok) {
+        const settings = await sRes.json()
+        setAutoQuarantine(Boolean(settings.enable_auto_quarantine))
+      }
       setError(null)
     } catch (err) {
       setError(`Unable to reach LifeShield Agent at ${API_BASE}: ${err.message}`)
@@ -42,8 +49,9 @@ export default function App() {
   }, [fetchAll, autoRefresh])
 
   const handleExplain = async (correlationId) => {
+    setExplainingId(correlationId)
     try {
-      const res = await fetch(`${API_BASE}/incidents/${correlationId}/explain`, {
+      const res = await fetch(`${API_BASE}/incidents/${correlationId}/explain?refresh=true`, {
         method: 'POST',
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -51,6 +59,23 @@ export default function App() {
       setExplanations((prev) => ({ ...prev, [correlationId]: data }))
     } catch (err) {
       setError(`Failed to generate explanation: ${err.message}`)
+    } finally {
+      setExplainingId(null)
+    }
+  }
+
+  const handleToggleAutoQuarantine = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/decision/auto-quarantine`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: !autoQuarantine }),
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setAutoQuarantine(Boolean(data.enable_auto_quarantine))
+    } catch (err) {
+      setError(`Failed to toggle auto-quarantine: ${err.message}`)
     }
   }
 
@@ -175,8 +200,11 @@ export default function App() {
                         <span className={`badge ${inc.severity}`}>
                           {inc.severity} ({Number(inc.max_risk_score).toFixed(2)})
                         </span>
-                        <button onClick={() => handleExplain(inc.correlation_id)}>
-                          Explain with AI
+                        <button
+                          onClick={() => handleExplain(inc.correlation_id)}
+                          disabled={explainingId === inc.correlation_id}
+                        >
+                          {explainingId === inc.correlation_id ? 'Explaining...' : 'Explain with AI'}
                         </button>
                       </div>
                     </div>
@@ -224,7 +252,15 @@ export default function App() {
 
         {activeTab === 'decisions' && (
           <div>
-            <h3 style={{ marginTop: 0 }}>Quarantined Files</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ margin: 0 }}>Quarantined Files</h3>
+              <button
+                className={autoQuarantine ? 'primary' : ''}
+                onClick={handleToggleAutoQuarantine}
+              >
+                Auto-Quarantine: {autoQuarantine ? 'ENABLED' : 'DISABLED (Manual Only)'}
+              </button>
+            </div>
             {quarantine.length === 0 ? (
               <p style={{ color: 'var(--muted)' }}>No files currently quarantined.</p>
             ) : (

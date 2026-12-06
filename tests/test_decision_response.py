@@ -171,3 +171,19 @@ async def test_end_to_end_api_decision_and_user_requested_quarantine(client: Asy
         restore_resp = await client.post(f"/quarantine/{qid}/restore")
         assert restore_resp.status_code == 200
         assert evil_file.exists()
+
+
+@pytest.mark.anyio
+async def test_auto_quarantine_runtime_toggle(client: AsyncClient):
+    """Verify user can enable/disable auto-quarantine via /decision/auto-quarantine."""
+    s1 = await client.get("/decision/settings")
+    assert s1.status_code == 200
+    assert s1.json()["enable_auto_quarantine"] is False
+
+    t_on = await client.post("/decision/auto-quarantine", json={"enabled": True})
+    assert t_on.status_code == 200
+    assert t_on.json()["enable_auto_quarantine"] is True
+
+    t_off = await client.post("/decision/auto-quarantine", json={"enabled": False})
+    assert t_off.status_code == 200
+    assert t_off.json()["enable_auto_quarantine"] is False
